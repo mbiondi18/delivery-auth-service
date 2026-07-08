@@ -3,6 +3,7 @@ name: Deploy auth-service
 on:
   push:
     branches: [main]
+  workflow_dispatch:   # adds a manual "Run workflow" button in the Actions tab
 
 env:
   PROJECT_ID: delivery-platform-mb-2026
