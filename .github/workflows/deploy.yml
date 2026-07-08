@@ -1,0 +1,48 @@
+name: Deploy auth-service
+
+on:
+  push:
+    branches: [main]
+
+env:
+  PROJECT_ID: delivery-platform-mb-2026
+  REGION: europe-west1
+  SERVICE: auth-service
+  IMAGE: europe-west1-docker.pkg.dev/delivery-platform-mb-2026/delivery/auth-service
+  CLOUD_SQL: delivery-platform-mb-2026:europe-west1:delivery-postgres
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Authenticate to GCP using the service-account key stored as a GitHub secret
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet
+
+      # Step 1 (same as your manual build) — tagged with the commit SHA for traceability
+      - name: Build & push image
+        run: |
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
+
+      # Step 2 (same as your manual deploy) — secrets come from GitHub, not hardcoded
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy $SERVICE \
+            --image $IMAGE:${{ github.sha }} \
+            --region $REGION \
+            --allow-unauthenticated \
+            --add-cloudsql-instances $CLOUD_SQL \
+            --set-env-vars "SPRING_PROFILES_ACTIVE=cloud,CLOUD_SQL_CONNECTION_NAME=$CLOUD_SQL,DB_NAME=auth_db,DB_USER=app,DB_PASSWORD=${{ secrets.DB_PASSWORD }},JWT_SECRET=${{ secrets.JWT_SECRET }}"

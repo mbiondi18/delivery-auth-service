@@ -1,0 +1,21 @@
+# Maven
+target/
+*.class
+*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Env
+*.env
+.env
+
+# GCP service-account keys — NEVER commit
+github-key.json
+*.json.key
+
+# OS
+.DS_Store
+Thumbs.db

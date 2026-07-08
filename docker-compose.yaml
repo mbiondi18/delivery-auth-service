@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: auth-db
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: auth123
+    ports:
+      - "5433:5432"          # 5432 is used by the old SmartOps Postgres
+    volumes:
+      - auth_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  auth-service:
+    build: .
+    container_name: auth-service
+    ports:
+      - "9001:9001"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: auth
+      DB_PASSWORD: auth123
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  auth_pg_data:
